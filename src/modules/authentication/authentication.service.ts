@@ -22,6 +22,7 @@ import { WEB_CLIENT_IDS } from "../../config";
 import {
   EmailSubjectEnum,
   EmailTitleEnum,
+  NotificationTypeEnum,
   ProviderEnum,
 } from "../../common/enum";
 import { compare, encrypt, hash } from "../../common/security";
@@ -34,6 +35,8 @@ import { createOtp } from "../../common/utils";
 import {
   cacheService,
   CacheService,
+  notificationService,
+  NotificationService,
   tokenService,
   TokenService,
 } from "../../common/services";
@@ -43,12 +46,14 @@ export class AuthenticationService {
   private userRepository: UserRepository;
   private cacheService: CacheService;
   private tokenService: TokenService;
+  private notificationService: NotificationService;
   private readonly client: OAuth2Client;
 
   constructor() {
     this.userRepository = userRepository;
     this.cacheService = cacheService;
     this.tokenService = tokenService;
+    this.notificationService = notificationService;
     this.client = new OAuth2Client();
   }
 
@@ -388,7 +393,7 @@ export class AuthenticationService {
   };
 
   async login(
-    { email, password }: LoginDto["body"],
+    { email, password, FCM }: LoginDto["body"],
     { issuer }: { issuer: string },
   ): Promise<LoginResponseType | string> {
     try {
@@ -416,6 +421,15 @@ export class AuthenticationService {
           subject: EmailSubjectEnum.LOGIN_CONFIRMATION,
           title: EmailTitleEnum.LOGIN_CONFIRMATION,
         });
+      }
+
+      await this.notificationService.sendNotifications({
+        tokens: await this.notificationService.getFCMs({ userId: user._id }),
+        notificationType: NotificationTypeEnum.SECURITY_ALERT,
+      });
+
+      if (FCM) {
+        await this.notificationService.addFCM({ userId: user._id, FCM });
       }
 
       return this.tokenService.createLoginCredentials({ user, issuer });

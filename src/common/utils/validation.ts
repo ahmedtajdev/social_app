@@ -229,9 +229,6 @@ export const generalValidationFields = {
         }
       });
   },
-  files(lang: LanguageEnum = LanguageEnum.EN) {
-    return z.array(this.file(lang));
-  },
   matchFields,
   NotMatchFields,
 };

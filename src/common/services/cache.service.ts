@@ -84,6 +84,22 @@ export class CacheService {
   async decrBy({ key, value = 1 }: { key: RedisArgument; value?: number }) {
     return await this.client.decrBy(key, value);
   }
+
+  async sAdd({ key, value }: { key: string; value: string }) {
+    return await this.client.sAdd(key, value);
+  }
+
+  async sRem({ key, value }: { key: string; value: string }) {
+    return await this.client.sRem(key, value);
+  }
+
+  async sMembers({ key }: { key: string }) {
+    return await this.client.sMembers(key);
+  }
+
+  async sCard({ key }: { key: string }) {
+    return await this.client.sCard(key);
+  }
 }
 
 export default new CacheService();

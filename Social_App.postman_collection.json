@@ -1045,6 +1045,121 @@
               "response": []
             }
           ]
+        },
+        {
+          "name": "Friend",
+          "item": [
+            {
+              "name": "send-friend-request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{BEARER_ACCESS_TOKEN}}"
+                  },
+                  {
+                    "key": "{{x-forwarded-for}}",
+                    "value": "{{ipAddress}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"receiverId\": \"6ae66f89821a62717864f25f\",\r\n    \"note\": \"loerm\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/user/send-friend-request",
+                  "host": [
+                    "{{BASE_URL}}"
+                  ],
+                  "path": [
+                    "user",
+                    "send-friend-request"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "accept-friend-request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{BEARER_ACCESS_TOKEN}}"
+                  },
+                  {
+                    "key": "{{x-forwarded-for}}",
+                    "value": "{{ipAddress}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"receiverId\": \"6ae66f89821a62717864f25f\",\r\n    \"note\": \"loerm\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/user/accept-friend-request/{{friendRequestId}}",
+                  "host": [
+                    "{{BASE_URL}}"
+                  ],
+                  "path": [
+                    "user",
+                    "accept-friend-request",
+                    "{{friendRequestId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "cancel-friend-request",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "{{BEARER_ACCESS_TOKEN}}"
+                  },
+                  {
+                    "key": "{{x-forwarded-for}}",
+                    "value": "{{ipAddress}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"receiverId\": \"6ae66f89821a62717864f25f\",\r\n    \"note\": \"loerm\"\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/user/cancel-friend-request/{{friendRequestId}}",
+                  "host": [
+                    "{{BASE_URL}}"
+                  ],
+                  "path": [
+                    "user",
+                    "cancel-friend-request",
+                    "{{friendRequestId}}"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
         }
       ]
     },
@@ -1071,16 +1186,28 @@
                 {
                   "key": "attachments",
                   "type": "file",
-                  "src": []
+                  "src": [
+                    "/C:/Users/asus/Pictures/Screenshots/Screenshot 2026-10-23 150121.png"
+                  ]
                 },
                 {
-                  "key": "text",
+                  "key": "content",
                   "value": "hello",
                   "type": "text"
                 },
                 {
-                  "key": "isAnonymous",
-                  "value": "false",
+                  "key": "allowShare",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "privacy",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "mentions[0]",
+                  "value": "",
                   "type": "text"
                 }
               ]
@@ -1435,6 +1562,32 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "send-notification",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"token\":\"cE3sa1HLJhMBkFpjP6U8tS:APA91bErdcyt85oSfpvBMRVtdV2jlfIsjnWqQD8H3zRofjYSWC7Q2b-L-T8YzAYSUTiDdYKag4K21xdN2snfdcuVqtWCfXgoIl23MBNJlSIZpJVOe1QG9BQ\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{BASE_URL}}/send-notification",
+          "host": [
+            "{{BASE_URL}}"
+          ],
+          "path": [
+            "send-notification"
+          ]
+        }
+      },
+      "response": []
     }
   ]
 }

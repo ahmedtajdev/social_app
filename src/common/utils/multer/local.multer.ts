@@ -171,8 +171,6 @@ const processFilesArray = async ({
   validation: string[];
   validatedFiles?: IFilesValidationResult[];
 }) => {
-  console.log({ files });
-
   if (isFileRequired && !files?.length && !validatedFiles?.length) {
     throw new BadRequestException("No files to process");
   }
@@ -283,30 +281,9 @@ export const processMulterUpload = async ({
   validation: string[];
 }) => {
   if (req.file) {
-    const result = await validateFile({ file: req.file, validation });
-    // const uniqueFilePath = await generateUniqueFilePath({
-    //   customPath,
-    //   ext: result.ext,
-    // });
-
-    // await saveFile({ file: req.file, uniqueFilePath });
+    await validateFile({ file: req.file, validation });
   } else if (Array.isArray(req.files)) {
-    if (req.url === "/cover-images" && req.method === "POST") {
-      await uploadCoverImages({
-        isFileRequired,
-        user: req.user,
-        files: req.files,
-        validation,
-        customPath,
-      });
-    } else {
-      await processFilesArray({
-        isFileRequired,
-        customPath,
-        files: req.files,
-        validation,
-      });
-    }
+    await validateFilesArray({ files: req.files, validation, customPath });
   } else if (typeof req.files === "object" && Object.keys(req.files)?.length) {
     await processFields({
       isFileRequired,

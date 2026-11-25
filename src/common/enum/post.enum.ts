@@ -1,5 +1,5 @@
 export enum ReactionEnum {
-  LIke,
+  LIKE,
   LOVE,
   CARE,
   HAHA,
@@ -8,7 +8,8 @@ export enum ReactionEnum {
   ANGRY,
 }
 
-export enum PostStatusEnum {
-  ARCHIVED,
-  PUBLISHED,
+export enum PostPrivacyEnum {
+  PUBLIC,
+  FRIENDS,
+  ONLY_ME,
 }

@@ -4,3 +4,6 @@ dist/
 .env
 .env.production
 .env.development
+
+# Firebase Admin SDK credentials
+src/config/ahmed-social-app-firebase-adminsdk-fbsvc-6a14c42cf7.json

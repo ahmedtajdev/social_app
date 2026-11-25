@@ -8,3 +8,5 @@ export * from "./post.interface";
 export * from "./post_reaction.interface";
 export * from "./comment.interface";
 export * from "./comment_reaction.interface";
+export * from "./notification.interface";
+export * from "./friendRequest.interface";

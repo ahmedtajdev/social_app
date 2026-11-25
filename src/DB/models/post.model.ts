@@ -1,33 +1,11 @@
 import mongoose, { HydratedDocument, Schema } from "mongoose";
-import { IPost } from "../../common/interface";
-import { PostStatusEnum } from "../../common/enum";
+import { IPost, IReaction } from "../../common/interface";
+import { PostPrivacyEnum, ReactionEnum } from "../../common/enum";
 
-const postSchema = new mongoose.Schema<IPost>(
+const reactionSchema = new mongoose.Schema<IReaction>(
   {
-    author: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-    },
-    text: { type: String, default: null },
-    attachments: { type: [String], default: [] },
-    reactionCount: {
-      type: Number,
-      default: 0,
-    },
-    commentCount: {
-      type: Number,
-      default: 0,
-    },
-    isAnonymous: {
-      type: Boolean,
-      default: false,
-    },
-    status: {
-      type: Number,
-      enum: PostStatusEnum,
-      default: PostStatusEnum.PUBLISHED,
-    },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    reaction: { type: Number, enum: ReactionEnum, default: ReactionEnum.LIKE },
   },
 
   {
@@ -40,55 +18,37 @@ const postSchema = new mongoose.Schema<IPost>(
   },
 );
 
-postSchema.pre(["findOne", "find", "countDocuments"], function () {
-  const query = this.getFilter();
+const postSchema = new mongoose.Schema<IPost>(
+  {
+    folderId: { type: Number, required: true },
+    sharedBy: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    mentions: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    allowShare: Boolean,
+    attachments: [String],
+    content: {
+      type: String,
+      required: function (this) {
+        return !this.attachments.length;
+      },
+    },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+    reactions: [reactionSchema],
+    privacy: {
+      type: Number,
+      enum: PostPrivacyEnum,
+      default: PostPrivacyEnum.PUBLIC,
+    },
+  },
 
-  if (query.paranoid !== false) {
-    this.setQuery({ ...query, status: { $ne: PostStatusEnum.ARCHIVED } });
-  }
-});
-
-postSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function () {
-  const query = this.getFilter();
-  const update = this.getUpdate() as mongoose.UpdateQuery<HPost>;
-
-  if (update.status) {
-    if (update.status === PostStatusEnum.ARCHIVED) {
-      this.setQuery({
-        ...query,
-        status: { $ne: PostStatusEnum.ARCHIVED },
-      });
-    } else if (update.status === PostStatusEnum.PUBLISHED) {
-      this.setQuery({
-        ...query,
-        status: { $ne: PostStatusEnum.PUBLISHED },
-      });
-    }
-  }
-
-  if (!update.status && query.paranoid !== false) {
-    this.setQuery({
-      ...query,
-      status: { $ne: PostStatusEnum.ARCHIVED },
-    });
-  }
-
-  this.setUpdate({
-    ...update,
-    ...(update.status ? { changeStatusAt: new Date() } : {}),
-  });
-});
-
-postSchema.pre(["deleteOne", "deleteMany", "findOneAndDelete"], function () {
-  const query = this.getFilter();
-
-  if (query.force !== true) {
-    this.setQuery({
-      ...query,
-      status: { $eq: PostStatusEnum.ARCHIVED },
-    });
-  }
-});
+  {
+    timestamps: true,
+    toObject: { virtuals: true },
+    toJSON: { virtuals: true },
+    strict: true,
+    strictQuery: true,
+    id: false,
+  },
+);
 
 export const PostModel =
   mongoose.models.Post || mongoose.model<IPost>("Post", postSchema);

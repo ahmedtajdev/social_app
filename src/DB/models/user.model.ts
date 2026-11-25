@@ -1,4 +1,4 @@
-import mongoose, { HydratedDocument } from "mongoose";
+import mongoose, { HydratedDocument, Schema } from "mongoose";
 import {
   AccountPrivacyEnum,
   AccountStatusEnum,
@@ -40,7 +40,8 @@ const userSchema = new mongoose.Schema<IUser>(
     DOB: String,
     confirmEmail: Date,
     image: { type: String, default: null },
-    coverImage: [String],
+    coverImages: [String],
+    friends: [{ type: Schema.Types.ObjectId, ref: "User" }],
     changeCredentialsTime: Date,
     isTwoStepVerificationEnabled: Boolean,
     gender: {

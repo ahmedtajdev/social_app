@@ -1,28 +1,51 @@
 import z from "zod";
-import { LanguageEnum } from "../../common/enum";
+import { LanguageEnum, PostPrivacyEnum } from "../../common/enum";
 import {
   booleanFromFormData,
   generalValidationFields,
 } from "../../common/utils";
 
-export const createNewPost = (lang: LanguageEnum = LanguageEnum.EN) =>
+export const createPost = (lang: LanguageEnum = LanguageEnum.EN) =>
   z
     .object({
       body: z.strictObject({
-        text: generalValidationFields.text(lang).optional(),
-        isAnonymous: booleanFromFormData(lang).optional(),
+        mentions: z
+          .array(generalValidationFields.id(lang))
+          .min(1)
+          .max(5)
+          .optional(),
+        allowShare: z
+          .stringbool({ truthy: ["true"], falsy: ["false"] })
+          .default(true),
+        content: z.string().min(5).max(50000).optional(),
+        privacy: z.coerce
+          .number()
+          .pipe(
+            z.union([
+              z.literal(PostPrivacyEnum.PUBLIC),
+              z.literal(PostPrivacyEnum.FRIENDS),
+              z.literal(PostPrivacyEnum.ONLY_ME),
+            ]),
+          )
+          .default(PostPrivacyEnum.PUBLIC),
       }),
-      files: generalValidationFields.files(lang).optional(),
+
+      files: z.array(generalValidationFields.file(lang)).optional(),
     })
     .superRefine((data, ctx) => {
-      if (!data.body.text?.trim() && !data.files?.length) {
+      if (!data.body.content?.trim() && !data.files?.length) {
         ctx.addIssue({
           code: "custom",
+          path: ["content"],
           message:
             lang === LanguageEnum.EN
               ? "Either text or attachments must be provided"
               : "يجب تقديم نص أو مرفقات",
         });
+      }
+
+      if (data.body.mentions?.length) {
+        data.body.mentions = [...new Set(data.body.mentions)];
       }
     });
 
@@ -33,24 +56,45 @@ export const updatePost = (lang: LanguageEnum = LanguageEnum.EN) =>
         postId: generalValidationFields.id(lang),
       }),
       body: z.strictObject({
-        text: generalValidationFields.text(lang).optional(),
-        isAnonymous: booleanFromFormData(lang).optional(),
+        removeAttachments: z.array(z.string()).optional(),
+        removeMentions: z
+          .array(generalValidationFields.id(lang))
+          .min(1)
+          .optional(),
+        mentions: z
+          .array(generalValidationFields.id(lang))
+          .min(1)
+          .max(5)
+          .optional(),
+        allowShare: z
+          .stringbool({ truthy: ["true"], falsy: ["false"] })
+          .optional(),
+        content: z.string().min(5).max(50000).optional(),
+        privacy: z.coerce
+          .number()
+          .pipe(
+            z.union([
+              z.literal(PostPrivacyEnum.PUBLIC),
+              z.literal(PostPrivacyEnum.FRIENDS),
+              z.literal(PostPrivacyEnum.ONLY_ME),
+            ]),
+          )
+          .optional(),
       }),
-      files: generalValidationFields.files(lang).optional(),
+
+      files: z.array(generalValidationFields.file(lang)).optional(),
     })
     .superRefine((data, ctx) => {
-      if (
-        !data.body.text?.trim() &&
-        !data.files?.length &&
-        data.body.isAnonymous === undefined
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message:
-            lang === LanguageEnum.EN
-              ? "Either text, attachments or isAnonymous must be provided"
-              : "يجب تقديم نص أو مرفقات أو isAnonymous",
-        });
+      if (data.body.mentions?.length) {
+        data.body.mentions = [...new Set(data.body.mentions)];
+      }
+
+      if (data.body.removeMentions?.length) {
+        data.body.removeMentions = [...new Set(data.body.removeMentions)];
+      }
+
+      if (data.body.removeAttachments?.length) {
+        data.body.removeAttachments = [...new Set(data.body.removeAttachments)];
       }
     });
 

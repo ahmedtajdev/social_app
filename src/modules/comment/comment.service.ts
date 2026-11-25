@@ -65,7 +65,7 @@ export class CommentService {
     }
 
     const postAuthor = await this.userRepository.findById({
-      id: targetPost.author,
+      id: targetPost.createdBy as idType,
     });
 
     if (!postAuthor) {
@@ -119,7 +119,7 @@ export class CommentService {
     }
 
     const postAuthor = await this.userRepository.findById({
-      id: targetPost.author,
+      id: targetPost.createdBy as idType,
     });
 
     if (!postAuthor) {

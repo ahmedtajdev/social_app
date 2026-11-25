@@ -4,6 +4,7 @@ import {
   EmailSubjectEnum,
   EmailTitleEnum,
   FollowRequestStatusEnum,
+  FriendRequestStatusEnum,
   LogoutEnum,
   ProcessFollowRequestStatusEnum,
 } from "../../common/enum";
@@ -13,7 +14,7 @@ import {
   NotfoundException,
   UnauthorizedException,
 } from "../../common/exception";
-import { IPaginate, IUser } from "../../common/interface";
+import { IFriendRequest, IPaginate, IUser } from "../../common/interface";
 import { compare, decrypt, encrypt, hash } from "../../common/security";
 import authenticationService from "../authentication/authentication.service";
 import mongoose from "mongoose";
@@ -24,6 +25,8 @@ import {
   FollowRepository,
   followRequestRepository,
   FollowRequestRepository,
+  friendRequestRepository,
+  FriendRequestRepository,
   userRepository,
   UserRepository,
 } from "../../common/repository";
@@ -38,30 +41,37 @@ import {
   cloudService,
   CloudService,
   JwtPayloadType,
+  notificationService,
+  NotificationService,
   tokenService,
   TokenService,
 } from "../../common/services";
 import { IProfile, IUserPreview } from "./user.interface";
 import { FileType, idType } from "../../common/types";
 import { HUser } from "../../DB/models";
+import { AcceptFriendRequestDto, SendFriendRequestDto } from "./user.dto";
 
 export class UserService {
   private readonly userRepository: UserRepository;
+  private readonly friendRequestRepository: FriendRequestRepository;
   private readonly followRepository: FollowRepository;
   private readonly followRequestRepository: FollowRequestRepository;
   private readonly cacheService: CacheService;
   private readonly tokenService: TokenService;
   private readonly cloudService: CloudService;
+  private readonly notificationService: NotificationService;
   constructor() {
     this.userRepository = userRepository;
+    this.friendRequestRepository = friendRequestRepository;
     this.followRepository = followRepository;
     this.followRequestRepository = followRequestRepository;
     this.cacheService = cacheService;
     this.tokenService = tokenService;
     this.cloudService = cloudService;
+    this.notificationService = notificationService;
   }
 
-  async getMyProfile(user: HUser): Promise<IProfile> {
+  async getProfile(user: HUser): Promise<IProfile> {
     const phone = user.phone ? await decrypt(user.phone) : undefined;
     return {
       _id: user._id,
@@ -70,14 +80,14 @@ export class UserService {
       username: user.username,
       email: user.email,
       image: user.image,
-      coverImage: user.coverImage,
+      coverImage: user.coverImages,
       phone: phone ? phone : null,
       followersCount: user.followersCount,
       followingCount: user.followingCount,
     };
   }
 
-  async getUserProfile({
+  async userProfilePreview({
     user,
     profileId,
   }: {
@@ -85,7 +95,7 @@ export class UserService {
     profileId: idType;
   }): Promise<IUserPreview | IProfile> {
     if (profileId.equals(user._id)) {
-      return await this.getMyProfile(user);
+      return await this.getProfile(user);
     }
 
     const profile = await this.userRepository.findById({
@@ -114,7 +124,7 @@ export class UserService {
 
     await user.save();
 
-    return await this.getMyProfile(user);
+    return await this.getProfile(user);
   }
 
   async profileImage({
@@ -123,13 +133,40 @@ export class UserService {
   }: {
     file: FileType;
     user: HUser;
-  }): Promise<string> {
-    const key = await this.cloudService.uploadAsset({
+  }): Promise<IProfile> {
+    const oldImage = user.image;
+    user.image = await this.cloudService.uploadAsset({
       file,
-      customPath: `User/${user._id.toString()}/Profile`,
+      path: `User/${user._id.toString()}/Profile`,
+    });
+    await user.save();
+
+    if (oldImage?.length) {
+      await this.cloudService.deleteAsset({ Key: oldImage });
+    }
+
+    return await this.getProfile(user);
+  }
+
+  async coverImages({
+    files,
+    user,
+  }: {
+    files: FileType[];
+    user: HUser;
+  }): Promise<IProfile> {
+    const oldCoverImages = user.coverImages || [];
+    user.coverImages = await this.cloudService.uploadAssets({
+      files,
+      path: `User/${user._id.toString()}/Cover`,
     });
 
-    return key;
+    if (oldCoverImages.length) {
+      await this.cloudService.deleteAssets({ Keys: oldCoverImages });
+    }
+    await user.save();
+
+    return await this.getProfile(user);
   }
 
   async rotateToken({
@@ -252,11 +289,14 @@ export class UserService {
         user.changeCredentialsTime = new Date();
         await user.save();
         await this.cacheService.del({
-          keys: await this.cacheService.keys({
-            prefix: this.tokenService.userBaseRevokeTokenKey({
-              userId: payload.sub,
-            }),
-          }),
+          keys: [
+            ...(await this.cacheService.keys({
+              prefix: this.tokenService.userBaseRevokeTokenKey({
+                userId: payload.sub,
+              }),
+            })),
+            this.notificationService.key({ userId: user._id }),
+          ],
         });
         return "Logout from all devices successfully";
 
@@ -670,6 +710,124 @@ export class UserService {
     await user.save();
     return `Your account privacy has been changed to ${AccountPrivacyEnum[accountPrivacy].toLocaleLowerCase()}`;
   }
+
+  async sendFriendRequest(
+    { receiverId, note }: SendFriendRequestDto,
+    user: HUser,
+  ): Promise<IFriendRequest> {
+    if (receiverId.toString() === user._id.toString()) {
+      throw new BadRequestException(
+        "You cannot send friend request to yourself",
+      );
+    }
+
+    const receiver = await this.userRepository.findOne({
+      filter: {
+        _id: receiverId,
+      },
+    });
+
+    if (!receiver) {
+      throw new NotfoundException("Invalid receiver account");
+    }
+
+    const duplicatedRequest = await this.friendRequestRepository.findOne({
+      filter: {
+        $or: [{ sender: user._id }, { receiver: receiverId }],
+      },
+    });
+
+    if (duplicatedRequest) {
+      throw new ConflictException("Request already exist");
+    }
+
+    const request = await this.friendRequestRepository.createOne({
+      data: {
+        sender: user._id,
+        receiver: receiver._id,
+        note,
+      },
+    });
+
+    const populatedRequest = await request.populate([
+      { path: "sender", select: "firstName lastName image" },
+      { path: "receiver", select: "firstName lastName image" },
+    ]);
+
+    return populatedRequest.toJSON();
+  }
+
+  async acceptFriendRequest(
+    { friendRequestId }: AcceptFriendRequestDto,
+    user: HUser,
+  ): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndUpdate({
+      filter: {
+        _id: friendRequestId,
+        receiver: user._id,
+        status: FriendRequestStatusEnum.PENDING,
+      },
+      update: {
+        status: FriendRequestStatusEnum.ACCEPTED,
+      },
+    });
+
+    if (!request) {
+      throw new NotfoundException("Invalid friend request ID");
+    }
+
+    await Promise.all([
+      this.userRepository.updateOne({
+        filter: {
+          _id: request.sender,
+        },
+        update: {
+          $addToSet: { friends: request.receiver },
+        },
+      }),
+      this.userRepository.updateOne({
+        filter: {
+          _id: request.receiver,
+        },
+        update: {
+          $addToSet: { friends: request.sender },
+        },
+      }),
+    ]);
+
+    const populatedRequest = await request.populate([
+      { path: "sender", select: "firstName lastName image" },
+      { path: "receiver", select: "firstName lastName image" },
+    ]);
+
+    return populatedRequest.toJSON();
+  }
+
+  async cancelFriendRequest(
+    { friendRequestId }: AcceptFriendRequestDto,
+    user: HUser,
+  ): Promise<IFriendRequest> {
+    const request = await this.friendRequestRepository.findOneAndDelete({
+      filter: {
+        _id: friendRequestId,
+        $or: [{ receiver: user._id }, { sender: user._id }],
+        status: FriendRequestStatusEnum.PENDING,
+      },
+    });
+
+    if (!request) {
+      throw new NotfoundException("Invalid friend request ID");
+    }
+
+    const populatedRequest = await request.populate([
+      { path: "sender", select: "firstName lastName image" },
+      { path: "receiver", select: "firstName lastName image" },
+    ]);
+
+    return populatedRequest.toJSON();
+  }
+
+  // IMPLEMENT UNFRIEND AND BLOCK
 }
 
 export default new UserService();

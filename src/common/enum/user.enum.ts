@@ -29,6 +29,11 @@ export enum FollowRequestStatusEnum {
   REJECTED,
 }
 
+export enum FriendRequestStatusEnum {
+  PENDING,
+  ACCEPTED,
+}
+
 export enum AccountStatusEnum {
   ARCIVE,
   ACTIVE,

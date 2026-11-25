@@ -11,6 +11,11 @@ import { bootstrapDB } from "./DB/connection.db";
 import { generateLimiter } from "./common/utils";
 import helmet from "helmet";
 import cors from "cors";
+import { promisify } from "node:util";
+import { pipeline } from "node:stream";
+import { cloudService, notificationService } from "./common/services";
+
+const s3ResponsePipe = promisify(pipeline);
 
 const app: express.Application = express();
 
@@ -21,8 +26,55 @@ const limiter = generateLimiter({
 });
 
 app.set("trust proxy", true);
-app.use(helmet(), cors(), limiter, express.json());
+app.use(helmet(), cors(), express.json()); //limiter
 app.use("/assets", express.static("./assets"));
+app.get(
+  "/uploads/pre-signed/*path",
+  async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    const path = req.params.path as string[];
+    const Key = path.join("/");
+    const { download = "false", filename = path.pop() as string } =
+      req.query as {
+        download?: "true" | "false";
+        filename?: string;
+      };
+    const url = await cloudService.createPresignedFetchAssetLink({
+      Key,
+      download,
+      filename,
+    });
+
+    return res.status(200).json({ message: "Done", url });
+  },
+);
+app.get(
+  "/uploads/*path",
+  async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ) => {
+    const path = req.params.path as string[];
+    const Key = path.join("/");
+    const { download = "false", filename = path.pop() } = req.query as {
+      download?: "true" | "false";
+      filename?: string;
+    };
+    const { Body } = await cloudService.getAsset({ Key });
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    if (download === "true") {
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${filename}"`,
+      );
+    }
+    return await s3ResponsePipe(Body as NodeJS.ReadableStream, res);
+  },
+);
 
 app.all(
   "/",
@@ -33,6 +85,28 @@ app.all(
   ): Promise<express.Response> => {
     return res.status(200).json({ message: "Done" });
   },
+);
+
+app.post(
+  "/send-notification",
+  async (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ): Promise<any> => {
+    const token = req.body.token;
+  },
+  //   await notificationService.sendNotification({
+  //     token,
+  //     notification: {
+  //       title: "Test2000",
+  //       body: "lorem lorem",
+  //     },
+  //   });
+  //   console.log({ token });
+
+  //   return res.status(200).json({ message: "Done" });
+  // },
 );
 
 app.use("/auth", authentiactionController);

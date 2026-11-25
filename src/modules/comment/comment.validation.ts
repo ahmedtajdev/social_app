@@ -13,7 +13,7 @@ export const createComment = (lang: LanguageEnum = LanguageEnum.EN) =>
         isAnonymous: booleanFromFormData(lang).optional(),
         post: generalValidationFields.id(lang),
       }),
-      files: generalValidationFields.files(lang).optional(),
+      files: z.array(generalValidationFields.file(lang)).optional(),
     })
     .superRefine((data, ctx) => {
       if (!data.body.text?.trim() && !data.files?.length) {
@@ -61,7 +61,7 @@ export const updateComment = (lang: LanguageEnum = LanguageEnum.EN) =>
         text: generalValidationFields.text(lang).optional(),
         isAnonymous: booleanFromFormData(lang).optional(),
       }),
-      files: generalValidationFields.files(lang).optional(),
+      files: z.array(generalValidationFields.file(lang)).optional(),
     })
     .superRefine((data, ctx) => {
       if (

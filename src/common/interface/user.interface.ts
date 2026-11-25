@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import {
   AccountPrivacyEnum,
   AccountStatusEnum,
@@ -25,7 +24,8 @@ export interface IUser {
   DOB?: string;
   confirmEmail?: Date;
   image?: string | null;
-  coverImage?: string[];
+  coverImages?: string[];
+  friends: idType[] | IUser[];
   changeCredentialsTime?: Date;
   createdAt?: Date;
   updatedAt?: Date;

@@ -10,7 +10,7 @@ import { TokenTypeEnum } from "../../common/enum";
 import * as validators from "./../authentication/authentication.validation";
 import * as userValidators from "./../user/user.validation";
 import userService from "./user.service";
-import { IPaginate, IResponse } from "../../common/interface";
+import { IFriendRequest, IPaginate, IResponse } from "../../common/interface";
 import mongoose from "mongoose";
 import { IProfile, IUserPreview } from "./user.interface";
 import { LoginResponseType } from "../authentication";
@@ -50,7 +50,7 @@ router.get(
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IProfile>> => {
-      const data = await userService.getMyProfile(req.user);
+      const data = await userService.getProfile(req.user);
       return {
         data,
       };
@@ -91,13 +91,13 @@ router.patch(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<string>> => {
-      const key = await userService.profileImage({
+    ): Promise<IResponse<IProfile>> => {
+      const data = await userService.profileImage({
         file: req.file as FileType,
         user: req.user,
       });
       return {
-        data: key,
+        data,
       };
     },
   ),
@@ -115,9 +115,13 @@ router.patch(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse> => {
+    ): Promise<IResponse<IProfile>> => {
+      const data = await userService.coverImages({
+        files: req.files as FileType[],
+        user: req.user,
+      });
       return {
-        data: req.files,
+        data,
       };
     },
   ),
@@ -284,6 +288,69 @@ router.get(
 );
 
 router.post(
+  "/send-friend-request",
+  authentication({ tokenType: TokenTypeEnum.ACCESS }),
+  validation(userValidators.sendFriendRequest),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<IFriendRequest>> => {
+      const data = await userService.sendFriendRequest(
+        req.validated.body,
+        req.user,
+      );
+      return {
+        data,
+      };
+    },
+  ),
+);
+
+router.patch(
+  "/accept-friend-request/:friendRequestId",
+  authentication({ tokenType: TokenTypeEnum.ACCESS }),
+  validation(userValidators.acceptFriendRequest),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<IFriendRequest>> => {
+      const data = await userService.acceptFriendRequest(
+        req.validated.params,
+        req.user,
+      );
+      return {
+        data,
+      };
+    },
+  ),
+);
+
+router.delete(
+  "/cancel-friend-request/:friendRequestId",
+  authentication({ tokenType: TokenTypeEnum.ACCESS }),
+  validation(userValidators.acceptFriendRequest),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<IFriendRequest>> => {
+      const data = await userService.cancelFriendRequest(
+        req.validated.params,
+        req.user,
+      );
+      return {
+        data,
+      };
+    },
+  ),
+);
+
+router.post(
   "/:targetUserId/follow",
   authentication({ tokenType: TokenTypeEnum.ACCESS }),
   validation(validators.targetUserId),
@@ -423,14 +490,14 @@ router.delete(
 router.get(
   "/:profileId",
   authentication({ tokenType: TokenTypeEnum.ACCESS }),
-  validation(userValidators.getUserProfile),
+  validation(userValidators.userProfilePreview),
   responseFormatter(
     async (
       req: Request,
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IUserPreview | IProfile>> => {
-      const data = await userService.getUserProfile({
+      const data = await userService.userProfilePreview({
         user: req.user,
         profileId: new mongoose.Types.ObjectId(req.validated.params.profileId),
       });
@@ -444,14 +511,14 @@ router.get(
 router.get(
   "/:profileId",
   authentication({ tokenType: TokenTypeEnum.ACCESS }),
-  validation(userValidators.getUserProfile),
+  validation(userValidators.userProfilePreview),
   responseFormatter(
     async (
       req: Request,
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IUserPreview | IProfile>> => {
-      const data = await userService.getUserProfile({
+      const data = await userService.userProfilePreview({
         user: req.user,
         profileId: new mongoose.Types.ObjectId(req.validated.params.profileId),
       });

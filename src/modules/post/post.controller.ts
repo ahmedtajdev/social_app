@@ -17,24 +17,23 @@ router.post(
   authentication(),
   fileUploadMiddleware({
     isFileRequired: false,
-    multerMiddleware: localFileUpload({ maxFileSizeMB: 20, files: 5 }).array(
+    multerMiddleware: localFileUpload({ maxFileSizeMB: 20, files: 3 }).array(
       "attachments",
     ),
     validation: fileValidation.image,
   }),
-  validation(validators.createNewPost),
+  validation(validators.createPost),
   responseFormatter(
     async (
       req: Request,
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IPost>> => {
-      const data = await postService.createNewPost({
-        user: req.user,
-        text: req.validated.body.text,
-        isAnonymous: req.validated.body.isAnonymous,
-        attachments: req.validated.files,
-      });
+      const data = await postService.create(
+        req.validated.body,
+        req.user,
+        req.validated.files,
+      );
       return {
         data,
       };
@@ -82,12 +81,12 @@ router.get(
   ),
 );
 
-router.patch(
+router.post(
   "/:postId",
   authentication(),
   fileUploadMiddleware({
     isFileRequired: false,
-    multerMiddleware: localFileUpload({ maxFileSizeMB: 20, files: 5 }).array(
+    multerMiddleware: localFileUpload({ maxFileSizeMB: 20, files: 3 }).array(
       "attachments",
     ),
     validation: fileValidation.image,
@@ -99,14 +98,12 @@ router.patch(
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IPost>> => {
-      const data = await postService.updatePost({
-        user: req.user,
-        postId: req.validated.params.postId,
-        update: {
-          ...req.validated.body,
-          attachments: req.validated.files,
-        },
-      });
+      const data = await postService.update(
+        req.validated.params,
+        req.validated.body,
+        req.user,
+        req.validated.files,
+      );
       return {
         data,
       };

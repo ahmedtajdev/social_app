@@ -259,13 +259,25 @@ export abstract class DatabaseRepository<TRawDocType> {
     options = {},
   }: {
     filter?: QueryFilter<TRawDocType>;
-    update?: UpdateQuery<TRawDocType>;
+    update: UpdateQuery<TRawDocType>;
     options?: QueryOptions<TRawDocType> | null;
   }): Promise<HydratedDocument<TRawDocType> | null> {
-    return this.model.findOneAndUpdate(filter, update, {
-      returnDocument: "after",
-      ...options,
-    });
+    if (Array.isArray(update)) {
+      update.push({ $set: { __v: { $add: ["$__v", 1] } } });
+      return this.model.findOneAndUpdate(filter, update, {
+        returnDocument: "after",
+        ...options,
+        updatePipeline: true,
+      });
+    }
+    return this.model.findOneAndUpdate(
+      filter,
+      { ...update, $inc: { __v: 1 } },
+      {
+        returnDocument: "after",
+        ...options,
+      },
+    );
   }
 
   async findByIdAndUpdate({
