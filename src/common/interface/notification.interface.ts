@@ -1,4 +1,4 @@
-import { NotificationTypeEnum } from "../enum";
+import { NotificationStatusEnum, NotificationTypeEnum } from "../enum";
 import { idType } from "../types";
 
 export interface INotification {
@@ -8,4 +8,5 @@ export interface INotification {
   sender: idType;
   receiver: idType;
   type: NotificationTypeEnum;
+  status: NotificationStatusEnum;
 }

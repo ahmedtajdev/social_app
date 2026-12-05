@@ -12,7 +12,7 @@ import {
 
 type UserIdType = idType | string;
 
-export class NotificationService {
+export class PushNotificationService {
   private cacheService: CacheService;
   private client: App;
   constructor() {
@@ -22,7 +22,7 @@ export class NotificationService {
         JSON.parse(
           readFileSync(
             resolve(
-              "./src/config/ahmed-social-app-firebase-adminsdk-fbsvc-6a14c42cf7.json",
+              "./src/config/ahmed-social-app-firebase-adminsdk-fbsvc-8d8b60afdb.json",
             ),
           ) as unknown as string,
         ),
@@ -194,4 +194,4 @@ export class NotificationService {
   }
 }
 
-export default new NotificationService();
+export default new PushNotificationService();

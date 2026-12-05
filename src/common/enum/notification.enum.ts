@@ -46,3 +46,8 @@ export enum NotificationBodyEnum {
   NEW_FOLLOWER = "You have a new follower",
   DIRECT_MESSAGE = "You have a new message",
 }
+
+export enum NotificationStatusEnum {
+  ACTIVE,
+  DELETED,
+}

@@ -31,7 +31,7 @@ const postReactionSchema = new mongoose.Schema<IPostReaction>(
   },
 );
 
-postReactionSchema.index({ userId: 1, postId: 1 }, { unique: true });
+postReactionSchema.index({ postId: 1, userId: 1 }, { unique: true });
 
 export const PostReactionModel =
   mongoose.models.PostReaction ||

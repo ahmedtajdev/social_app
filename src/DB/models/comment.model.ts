@@ -1,42 +1,39 @@
 import mongoose, { HydratedDocument, Schema } from "mongoose";
-import { IComment } from "../../common/interface";
+import { IComment, IReactionCounts } from "../../common/interface";
 import { CommentStatusEnum } from "../../common/enum";
+
+const reactionCountsSchema = new mongoose.Schema<IReactionCounts>({
+  ANGRY: { type: Number, default: 0 },
+  CARE: { type: Number, default: 0 },
+  HAHA: { type: Number, default: 0 },
+  LIKE: { type: Number, default: 0 },
+  LOVE: { type: Number, default: 0 },
+  SAD: { type: Number, default: 0 },
+  WOW: { type: Number, default: 0 },
+});
 
 const commentSchema = new mongoose.Schema<IComment>(
   {
-    author: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+    folderId: { type: Number, required: true },
+    mentions: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    attachments: [String],
+    content: {
+      min: 5,
+      max: 50000,
+      type: String,
+      required: function (this) {
+        return !this.attachments.length;
+      },
     },
-    post: {
-      type: Schema.Types.ObjectId,
-      ref: "Post",
-      required: true,
-    },
-    text: String,
-    attachments: { type: [String], default: [] },
-    parentComment: {
-      type: Schema.Types.ObjectId || null,
-      ref: "Comment",
-      default: null,
-    },
-    reactionCount: {
-      type: Number,
-      default: 0,
-    },
-    repliesCount: {
-      type: Number,
-      default: 0,
-    },
-    isAnonymous: {
-      type: Boolean,
-      default: false,
-    },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    commentId: { type: Schema.Types.ObjectId, ref: "Comment", default: null },
+    postId: { type: Schema.Types.ObjectId, ref: "Post", required: true },
+    reactionsCount: { type: Number, default: 0 },
+    reactionCounts: reactionCountsSchema,
     status: {
       type: Number,
       enum: CommentStatusEnum,
-      default: CommentStatusEnum.PUBLISHED,
+      default: CommentStatusEnum.ACTIVE,
     },
   },
 
@@ -50,11 +47,18 @@ const commentSchema = new mongoose.Schema<IComment>(
   },
 );
 
+commentSchema.virtual("replies", {
+  localField: "_id",
+  foreignField: "commentId",
+  ref: "Comment",
+  justOne: true,
+});
+
 commentSchema.pre(["findOne", "find", "countDocuments"], function () {
   const query = this.getFilter();
 
   if (query.paranoid !== false) {
-    this.setQuery({ ...query, status: { $ne: CommentStatusEnum.ARCHIVED } });
+    this.setQuery({ ...query, status: { $ne: CommentStatusEnum.DELETED } });
   }
 });
 
@@ -63,15 +67,15 @@ commentSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function () {
   const update = this.getUpdate() as mongoose.UpdateQuery<HComment>;
 
   if (update.status) {
-    if (update.status === CommentStatusEnum.ARCHIVED) {
+    if (update.status === CommentStatusEnum.DELETED) {
       this.setQuery({
         ...query,
-        status: { $ne: CommentStatusEnum.ARCHIVED },
+        status: { $ne: CommentStatusEnum.DELETED },
       });
-    } else if (update.status === CommentStatusEnum.PUBLISHED) {
+    } else if (update.status === CommentStatusEnum.ACTIVE) {
       this.setQuery({
         ...query,
-        status: { $ne: CommentStatusEnum.PUBLISHED },
+        status: { $ne: CommentStatusEnum.ACTIVE },
       });
     }
   }
@@ -79,7 +83,7 @@ commentSchema.pre(["updateOne", "updateMany", "findOneAndUpdate"], function () {
   if (!update.status && query.paranoid !== false) {
     this.setQuery({
       ...query,
-      status: { $ne: CommentStatusEnum.ARCHIVED },
+      status: { $ne: CommentStatusEnum.DELETED },
     });
   }
 
@@ -95,7 +99,7 @@ commentSchema.pre(["deleteOne", "deleteMany", "findOneAndDelete"], function () {
   if (query.force !== true) {
     this.setQuery({
       ...query,
-      status: { $eq: CommentStatusEnum.ARCHIVED },
+      status: { $eq: CommentStatusEnum.DELETED },
     });
   }
 });

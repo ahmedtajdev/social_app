@@ -11,6 +11,10 @@ export {
   default as postReactionRepository,
   PostReactionRepository,
 } from "./post_reaction.repository";
+export {
+  default as commentReactionRepository,
+  CommentReactionRepository,
+} from "./comment_reaction.repository";
 export { default as postRepository, PostRepository } from "./post.repository";
 export {
   default as commentRepository,
@@ -20,3 +24,7 @@ export {
   default as friendRequestRepository,
   FriendRequestRepository,
 } from "./friendRequest.repository";
+export {
+  default as notificationRepository,
+  NotificationRepository,
+} from "./notification.repository";

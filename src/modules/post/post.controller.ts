@@ -44,15 +44,14 @@ router.post(
 router.get(
   "/",
   authentication(),
+  validation(validators.list),
   responseFormatter(
     async (
       req: Request,
       res: Response,
       next: NextFunction,
     ): Promise<IResponse<IPaginate<IPost>>> => {
-      const data = await postService.getAllUserPosts({
-        user: req.user,
-      });
+      const data = await postService.list(req.user, req.validated.query);
       return {
         data,
       };
@@ -81,7 +80,7 @@ router.get(
   ),
 );
 
-router.post(
+router.patch(
   "/:postId",
   authentication(),
   fileUploadMiddleware({
@@ -111,6 +110,28 @@ router.post(
   ),
 );
 
+router.patch(
+  "/:postId/react",
+  authentication(),
+  validation(validators.react),
+  responseFormatter(
+    async (
+      req: Request,
+      res: Response,
+      next: NextFunction,
+    ): Promise<IResponse<any>> => {
+      const data = await postService.react(
+        req.user,
+        req.validated.params,
+        req.validated.body,
+      );
+      return {
+        data,
+      };
+    },
+  ),
+);
+
 router.delete(
   "/:postId",
   authentication(),
@@ -121,10 +142,10 @@ router.delete(
       res: Response,
       next: NextFunction,
     ): Promise<IResponse> => {
-      const message = await postService.deletePost({
-        user: req.user,
-        postId: req.validated.params.postId,
-      });
+      const message = await postService.delete(
+        req.user,
+        req.validated.params.postId,
+      );
       return {
         message,
       };

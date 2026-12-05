@@ -11,7 +11,7 @@ const commentReactionSchema = new mongoose.Schema<ICommentReaction>(
     },
     commentId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Comment",
       required: true,
     },
     reaction: {
@@ -31,7 +31,7 @@ const commentReactionSchema = new mongoose.Schema<ICommentReaction>(
   },
 );
 
-commentReactionSchema.index({ userId: 1, commentId: 1 }, { unique: true });
+commentReactionSchema.index({ postId: 1, userId: 1 }, { unique: true });
 
 export const CommentReactionModel =
   mongoose.models.CommentReaction ||

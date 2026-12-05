@@ -41,8 +41,8 @@ import {
   cloudService,
   CloudService,
   JwtPayloadType,
-  notificationService,
-  NotificationService,
+  pushNotificationService,
+  PushNotificationService,
   tokenService,
   TokenService,
 } from "../../common/services";
@@ -59,7 +59,7 @@ export class UserService {
   private readonly cacheService: CacheService;
   private readonly tokenService: TokenService;
   private readonly cloudService: CloudService;
-  private readonly notificationService: NotificationService;
+  private readonly pushNotificationService: PushNotificationService;
   constructor() {
     this.userRepository = userRepository;
     this.friendRequestRepository = friendRequestRepository;
@@ -68,7 +68,7 @@ export class UserService {
     this.cacheService = cacheService;
     this.tokenService = tokenService;
     this.cloudService = cloudService;
-    this.notificationService = notificationService;
+    this.pushNotificationService = pushNotificationService;
   }
 
   async getProfile(user: HUser): Promise<IProfile> {
@@ -295,7 +295,7 @@ export class UserService {
                 userId: payload.sub,
               }),
             })),
-            this.notificationService.key({ userId: user._id }),
+            this.pushNotificationService.key({ userId: user._id }),
           ],
         });
         return "Logout from all devices successfully";

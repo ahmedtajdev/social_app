@@ -3,6 +3,7 @@ export * from "./follow.model";
 export * from "./follow_request.model";
 export * from "./post.model";
 export * from "./comment.model";
-export * from "./post_reaction.model";
+export * from "./postReaction.model";
 export * from "./comment_reaction.model";
 export * from "./friendRequest.model";
+export * from "./notification.model";

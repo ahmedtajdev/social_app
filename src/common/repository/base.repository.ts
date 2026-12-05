@@ -137,7 +137,7 @@ export abstract class DatabaseRepository<TRawDocType> {
     projection,
     options,
   }: {
-    id: idType;
+    id: idType | string;
     projection?: ProjectionType<TRawDocType> | null | undefined;
     options?: (QueryOptions<TRawDocType> & { lean?: false }) | null | undefined;
   }): Promise<HydratedDocument<TRawDocType> | null | undefined>;
@@ -147,7 +147,7 @@ export abstract class DatabaseRepository<TRawDocType> {
     projection,
     options,
   }: {
-    id: idType;
+    id: idType | string;
     projection?: ProjectionType<TRawDocType> | null | undefined;
     options?: (QueryOptions<TRawDocType> & { lean?: true }) | null | undefined;
   }): Promise<FlattenMaps<TRawDocType> | null | undefined>;
@@ -157,7 +157,7 @@ export abstract class DatabaseRepository<TRawDocType> {
     projection = {},
     options,
   }: {
-    id: idType;
+    id: idType | string;
     projection?: ProjectionType<TRawDocType> | null | undefined;
     options?: QueryOptions<TRawDocType> | null | undefined;
   }): Promise<

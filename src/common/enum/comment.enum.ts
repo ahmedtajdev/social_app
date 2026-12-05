@@ -1,4 +1,4 @@
 export enum CommentStatusEnum {
-  ARCHIVED,
-  PUBLISHED,
+  ACTIVE,
+  DELETED,
 }

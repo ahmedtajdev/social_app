@@ -2,6 +2,7 @@ import express from "express";
 import {
   authentiactionController,
   commentController,
+  notificationController,
   postController,
   userController,
 } from "./modules";
@@ -13,7 +14,8 @@ import helmet from "helmet";
 import cors from "cors";
 import { promisify } from "node:util";
 import { pipeline } from "node:stream";
-import { cloudService, notificationService } from "./common/services";
+import { cloudService, pushNotificationService } from "./common/services";
+import { NotificationTypeEnum } from "./common/enum";
 
 const s3ResponsePipe = promisify(pipeline);
 
@@ -95,24 +97,22 @@ app.post(
     next: express.NextFunction,
   ): Promise<any> => {
     const token = req.body.token;
-  },
-  //   await notificationService.sendNotification({
-  //     token,
-  //     notification: {
-  //       title: "Test2000",
-  //       body: "lorem lorem",
-  //     },
-  //   });
-  //   console.log({ token });
 
-  //   return res.status(200).json({ message: "Done" });
-  // },
+    await pushNotificationService.sendNotification({
+      token,
+      notificationType: NotificationTypeEnum.SYSTEM_ANNOUNCEMENT,
+    });
+    console.log({ token });
+
+    return res.status(200).json({ message: "Done" });
+  },
 );
 
 app.use("/auth", authentiactionController);
 app.use("/comment", commentController);
 app.use("/post", postController);
 app.use("/user", userController);
+app.use("/notification", notificationController);
 
 app.all("{/*dummy}", (req, res) =>
   res.status(404).json({ message: "Invalid application routing" }),

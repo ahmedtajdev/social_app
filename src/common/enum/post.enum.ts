@@ -13,3 +13,8 @@ export enum PostPrivacyEnum {
   FRIENDS,
   ONLY_ME,
 }
+
+export enum PostStatusEnum {
+  ACTIVE,
+  DELETED,
+}

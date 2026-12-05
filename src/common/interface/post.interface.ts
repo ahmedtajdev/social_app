@@ -1,10 +1,15 @@
-import { PostPrivacyEnum, ReactionEnum } from "../enum";
+import { PostPrivacyEnum, PostStatusEnum, ReactionEnum } from "../enum";
 import { idType } from "../types";
 import { IUser } from "./user.interface";
 
-export interface IReaction {
-  createdBy: idType[] | IUser;
-  reaction: ReactionEnum;
+export interface IReactionCounts {
+  LIKE: number;
+  LOVE: number;
+  CARE: number;
+  HAHA: number;
+  WOW: number;
+  SAD: number;
+  ANGRY: number;
 }
 
 export interface IPost {
@@ -16,8 +21,10 @@ export interface IPost {
   content: string;
   attachments: string[];
   mentions?: idType[] | IUser[];
-  reactions: IReaction[];
+  reactionsCount: number;
+  reactionCounts: IReactionCounts;
   createdAt?: Date;
   updatedAt?: Date;
   privacy: PostPrivacyEnum;
+  status: PostStatusEnum;
 }

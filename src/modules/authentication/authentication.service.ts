@@ -35,8 +35,8 @@ import { createOtp } from "../../common/utils";
 import {
   cacheService,
   CacheService,
-  notificationService,
-  NotificationService,
+  pushNotificationService,
+  PushNotificationService,
   tokenService,
   TokenService,
 } from "../../common/services";
@@ -46,14 +46,14 @@ export class AuthenticationService {
   private userRepository: UserRepository;
   private cacheService: CacheService;
   private tokenService: TokenService;
-  private notificationService: NotificationService;
+  private pushNotificationService: PushNotificationService;
   private readonly client: OAuth2Client;
 
   constructor() {
     this.userRepository = userRepository;
     this.cacheService = cacheService;
     this.tokenService = tokenService;
-    this.notificationService = notificationService;
+    this.pushNotificationService = pushNotificationService;
     this.client = new OAuth2Client();
   }
 
@@ -423,13 +423,15 @@ export class AuthenticationService {
         });
       }
 
-      await this.notificationService.sendNotifications({
-        tokens: await this.notificationService.getFCMs({ userId: user._id }),
+      await this.pushNotificationService.sendNotifications({
+        tokens: await this.pushNotificationService.getFCMs({
+          userId: user._id,
+        }),
         notificationType: NotificationTypeEnum.SECURITY_ALERT,
       });
 
       if (FCM) {
-        await this.notificationService.addFCM({ userId: user._id, FCM });
+        await this.pushNotificationService.addFCM({ userId: user._id, FCM });
       }
 
       return this.tokenService.createLoginCredentials({ user, issuer });
