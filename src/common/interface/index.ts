@@ -10,3 +10,5 @@ export * from "./comment.interface";
 export * from "./comment_reaction.interface";
 export * from "./notification.interface";
 export * from "./friendRequest.interface";
+export * from "./auth.interface";
+export * from "./chat.interface";

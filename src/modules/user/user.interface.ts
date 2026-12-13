@@ -12,6 +12,7 @@ export interface IProfile {
   phone?: string | null;
   followersCount: number;
   followingCount: number;
+  friends: idType[];
 }
 
 export interface IUserPreview {

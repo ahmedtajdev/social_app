@@ -1,9 +1,6 @@
 import z from "zod";
 import { LanguageEnum, PostPrivacyEnum, ReactionEnum } from "../../common/enum";
-import {
-  booleanFromFormData,
-  generalValidationFields,
-} from "../../common/utils";
+import { generalValidationFields } from "../../common/utils";
 
 export const createPost = (lang: LanguageEnum = LanguageEnum.EN) =>
   z
@@ -106,6 +103,17 @@ export const react = (lang: LanguageEnum = LanguageEnum.EN) =>
     body: z.strictObject({
       reaction: z.enum(ReactionEnum),
     }),
+  });
+
+export const reactOnPost = (lang: LanguageEnum = LanguageEnum.EN) =>
+  z.strictObject({
+    postId: generalValidationFields.id(lang),
+    reaction: z.enum(ReactionEnum),
+  });
+
+export const getPost = (lang: LanguageEnum = LanguageEnum.EN) =>
+  z.strictObject({
+    postId: generalValidationFields.id(lang),
   });
 
 export const list = (lang: LanguageEnum = LanguageEnum.EN) =>

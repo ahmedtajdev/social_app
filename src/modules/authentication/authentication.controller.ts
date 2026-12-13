@@ -158,8 +158,7 @@ const loginLimiter = generateLimiter({
 });
 
 router.post(
-  "/login",
-  loginLimiter,
+  "/login", //loginLimiter
   validation(validators.login),
   responseFormatter(
     async (

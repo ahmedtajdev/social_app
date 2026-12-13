@@ -9,3 +9,7 @@ export {
   default as pushNotificationService,
   PushNotificationService,
 } from "./pushNotification.service";
+export {
+  default as realtimeService,
+  RealtimeService,
+} from "./realtime.service";

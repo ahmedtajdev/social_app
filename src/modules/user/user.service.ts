@@ -1,6 +1,6 @@
-import { JwtPayload } from "jsonwebtoken";
 import {
   AccountPrivacyEnum,
+  ChatTypeEnum,
   EmailSubjectEnum,
   EmailTitleEnum,
   FollowRequestStatusEnum,
@@ -14,13 +14,20 @@ import {
   NotfoundException,
   UnauthorizedException,
 } from "../../common/exception";
-import { IFriendRequest, IPaginate, IUser } from "../../common/interface";
+import {
+  IChat,
+  IFriendRequest,
+  IPaginate,
+  IUser,
+} from "../../common/interface";
 import { compare, decrypt, encrypt, hash } from "../../common/security";
 import authenticationService from "../authentication/authentication.service";
 import mongoose from "mongoose";
 import { userEmailKey } from "../../common/utils";
 import { ACCESS_TOKEN_EXPIRES_IN } from "../../config";
 import {
+  chatRepository,
+  ChatRepository,
   followRepository,
   FollowRepository,
   followRequestRepository,
@@ -60,6 +67,7 @@ export class UserService {
   private readonly tokenService: TokenService;
   private readonly cloudService: CloudService;
   private readonly pushNotificationService: PushNotificationService;
+  private readonly chatRepository: ChatRepository;
   constructor() {
     this.userRepository = userRepository;
     this.friendRequestRepository = friendRequestRepository;
@@ -69,22 +77,38 @@ export class UserService {
     this.tokenService = tokenService;
     this.cloudService = cloudService;
     this.pushNotificationService = pushNotificationService;
+    this.chatRepository = chatRepository;
   }
 
-  async getProfile(user: HUser): Promise<IProfile> {
+  async getProfile(user: HUser): Promise<{ user: IUser; groups: IChat[] }> {
     const phone = user.phone ? await decrypt(user.phone) : undefined;
-    return {
-      _id: user._id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      username: user.username,
-      email: user.email,
-      image: user.image,
-      coverImage: user.coverImages,
-      phone: phone ? phone : null,
-      followersCount: user.followersCount,
-      followingCount: user.followingCount,
-    };
+
+    const profile = await this.userRepository.findOne({
+      filter: {
+        _id: user._id,
+      },
+      options: {
+        projection:
+          "firstName lastName username email image coverImage followersCount followingCount friends",
+
+        populate: [
+          { path: "friends", select: "firstName lastName username image" },
+        ],
+      },
+    });
+
+    if (!profile) {
+      throw new NotfoundException("Profile not found");
+    }
+
+    const groups = await this.chatRepository.find({
+      filter: {
+        participants: { $elemMatch: { $eq: user._id } },
+        type: ChatTypeEnum.GROUP,
+      },
+    });
+
+    return { user: profile.toJSON(), groups };
   }
 
   async userProfilePreview({
@@ -93,7 +117,13 @@ export class UserService {
   }: {
     user: HUser;
     profileId: idType;
-  }): Promise<IUserPreview | IProfile> {
+  }): Promise<
+    | IUser
+    | {
+        user: IUser;
+        groups: IChat[];
+      }
+  > {
     if (profileId.equals(user._id)) {
       return await this.getProfile(user);
     }
@@ -113,7 +143,10 @@ export class UserService {
   async updateProfile(
     user: HUser,
     updates: updateProfileDto["body"],
-  ): Promise<IProfile> {
+  ): Promise<{
+    user: IUser;
+    groups: IChat[];
+  }> {
     for (const [key, value] of Object.entries(updates)) {
       if (key === "phone") {
         user.set(key, await encrypt(value as string));
@@ -127,13 +160,10 @@ export class UserService {
     return await this.getProfile(user);
   }
 
-  async profileImage({
-    file,
-    user,
-  }: {
-    file: FileType;
-    user: HUser;
-  }): Promise<IProfile> {
+  async profileImage({ file, user }: { file: FileType; user: HUser }): Promise<{
+    user: IUser;
+    groups: IChat[];
+  }> {
     const oldImage = user.image;
     user.image = await this.cloudService.uploadAsset({
       file,
@@ -154,7 +184,10 @@ export class UserService {
   }: {
     files: FileType[];
     user: HUser;
-  }): Promise<IProfile> {
+  }): Promise<{
+    user: IUser;
+    groups: IChat[];
+  }> {
     const oldCoverImages = user.coverImages || [];
     user.coverImages = await this.cloudService.uploadAssets({
       files,

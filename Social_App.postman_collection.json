@@ -157,11 +157,16 @@
                   {
                     "key": "{{x-forwarded-for}}",
                     "value": "{{ipAddress}}"
+                  },
+                  {
+                    "key": "",
+                    "value": "",
+                    "disabled": true
                   }
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\": \"ahmedtaj.dev@gmail.com\",\r\n    // \"email\": \"midotajj@gmail.com\",\r\n   \"password\": \"Aiefnfgfgf55525\"\r\n}",
+                  "raw": "{\r\n    // \"email\": \"ahmedtaj.dev@gmail.com\",\r\n    \"email\": \"midotajj@gmail.com\",\r\n   \"password\": \"Aiefnfgfgf55525\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -276,7 +281,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"email\": \"midotajj@gmail.com\",\r\n    \"otp\": \"915107\"\r\n}",
+                  "raw": "{\r\n    \"email\": \"midotajj@gmail.com\",\r\n    \"otp\": \"241782\"\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1016,7 +1021,7 @@
                       "key": "attachment",
                       "type": "file",
                       "src": [
-                        "/C:/Users/asus/Pictures/Screenshots/Screenshot 2026-10-23 150121.png"
+                        "/C:/Users/asus/Pictures/Screenshots/Screenshot 2025-10-16 215219.png"
                       ]
                     }
                   ]
@@ -1286,7 +1291,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"reaction\": 1\r\n}",
+              "raw": "{\r\n    \"reaction\": 4\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1768,6 +1773,114 @@
               "path": [
                 "notification",
                 "seenAll"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "item": [
+        {
+          "name": "get ovo chat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{BEARER_ACCESS_TOKEN}}"
+              },
+              {
+                "key": "{{x-forwarded-for}}",
+                "value": "{{ipAddress}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "attachment",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/asus/Pictures/Screenshots/Screenshot 2026-10-23 150121.png"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/chat?friendId=6ae66f89821a62717864f25f",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "chat"
+              ],
+              "query": [
+                {
+                  "key": "friendId",
+                  "value": "6ae66f89821a62717864f25f"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create chat group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{BEARER_ACCESS_TOKEN}}"
+              },
+              {
+                "key": "{{x-forwarded-for}}",
+                "value": "{{ipAddress}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "attachment",
+                  "type": "file",
+                  "src": [
+                    "/C:/Users/asus/Pictures/Screenshots/Screenshot 2026-10-23 150121.png"
+                  ]
+                },
+                {
+                  "key": "groupName",
+                  "value": "group_two",
+                  "type": "text"
+                },
+                {
+                  "key": "participants[0]",
+                  "value": "6ae66f89821a62717864f25f",
+                  "type": "text"
+                },
+                {
+                  "key": "participants[1]",
+                  "value": "6ae66f89821a62717864f25f",
+                  "type": "text"
+                },
+                {
+                  "key": "participants[2]",
+                  "value": "6b15ba493c8312bb65c3da78",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/chat/group",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "chat",
+                "group"
               ]
             }
           },

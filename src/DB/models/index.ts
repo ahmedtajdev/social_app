@@ -7,3 +7,5 @@ export * from "./postReaction.model";
 export * from "./comment_reaction.model";
 export * from "./friendRequest.model";
 export * from "./notification.model";
+export * from "./chat.model";
+export * from "./chatMessage.model";

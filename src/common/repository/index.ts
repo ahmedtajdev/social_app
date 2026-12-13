@@ -28,3 +28,8 @@ export {
   default as notificationRepository,
   NotificationRepository,
 } from "./notification.repository";
+export { default as chatRepository, ChatRepository } from "./chat.repository";
+export {
+  default as chatMessageRepository,
+  ChatMessageRepository,
+} from "./chatMessage.repository";

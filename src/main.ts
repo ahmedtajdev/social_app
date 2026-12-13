@@ -1,6 +1,7 @@
 import express from "express";
 import {
   authentiactionController,
+  chatController,
   commentController,
   notificationController,
   postController,
@@ -15,7 +16,18 @@ import cors from "cors";
 import { promisify } from "node:util";
 import { pipeline } from "node:stream";
 import { cloudService, pushNotificationService } from "./common/services";
-import { NotificationTypeEnum } from "./common/enum";
+import { GenderEnum, NotificationTypeEnum } from "./common/enum";
+import {
+  GraphQLBoolean,
+  GraphQLEnumType,
+  GraphQLInt,
+  GraphQLNonNull,
+  GraphQLObjectType,
+  GraphQLSchema,
+  GraphQLString,
+} from "graphql";
+import { createHandler } from "graphql-http/lib/use/express";
+import { schema } from "./modules/graphql";
 
 const s3ResponsePipe = promisify(pipeline);
 
@@ -79,6 +91,14 @@ app.get(
 );
 
 app.all(
+  "/graphql",
+  createHandler({
+    schema: schema,
+    context: (req) => ({ req }),
+  }),
+);
+
+app.all(
   "/",
   async (
     req: express.Request,
@@ -113,13 +133,10 @@ app.use("/comment", commentController);
 app.use("/post", postController);
 app.use("/user", userController);
 app.use("/notification", notificationController);
+app.use("/chat", chatController);
 
 app.all("{/*dummy}", (req, res) =>
   res.status(404).json({ message: "Invalid application routing" }),
 );
 
 app.use(globalErrorHandling);
-
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});

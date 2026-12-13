@@ -10,9 +10,15 @@ import { TokenTypeEnum } from "../../common/enum";
 import * as validators from "./../authentication/authentication.validation";
 import * as userValidators from "./../user/user.validation";
 import userService from "./user.service";
-import { IFriendRequest, IPaginate, IResponse } from "../../common/interface";
+import {
+  IChat,
+  IFriendRequest,
+  IPaginate,
+  IResponse,
+  IUser,
+} from "../../common/interface";
 import mongoose from "mongoose";
-import { IProfile, IUserPreview } from "./user.interface";
+import { IUserPreview } from "./user.interface";
 import { LoginResponseType } from "../authentication";
 import { fileValidation, getIssuer, localFileUpload } from "../../common/utils";
 import { FileType } from "../../common/types";
@@ -49,10 +55,10 @@ router.get(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IProfile>> => {
-      const data = await userService.getProfile(req.user);
+    ): Promise<IResponse> => {
+      const { user, groups } = await userService.getProfile(req.user);
       return {
-        data,
+        data: { user, groups },
       };
     },
   ),
@@ -67,7 +73,12 @@ router.patch(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IProfile>> => {
+    ): Promise<
+      IResponse<{
+        user: IUser;
+        groups: IChat[];
+      }>
+    > => {
       const data = await userService.updateProfile(
         req.user,
         req.validated.body,
@@ -91,7 +102,12 @@ router.patch(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IProfile>> => {
+    ): Promise<
+      IResponse<{
+        user: IUser;
+        groups: IChat[];
+      }>
+    > => {
       const data = await userService.profileImage({
         file: req.file as FileType,
         user: req.user,
@@ -115,7 +131,12 @@ router.patch(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IProfile>> => {
+    ): Promise<
+      IResponse<{
+        user: IUser;
+        groups: IChat[];
+      }>
+    > => {
       const data = await userService.coverImages({
         files: req.files as FileType[],
         user: req.user,
@@ -496,7 +517,15 @@ router.get(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IUserPreview | IProfile>> => {
+    ): Promise<
+      IResponse<
+        | IUserPreview
+        | {
+            user: IUser;
+            groups: IChat[];
+          }
+      >
+    > => {
       const data = await userService.userProfilePreview({
         user: req.user,
         profileId: new mongoose.Types.ObjectId(req.validated.params.profileId),
@@ -517,7 +546,15 @@ router.get(
       req: Request,
       res: Response,
       next: NextFunction,
-    ): Promise<IResponse<IUserPreview | IProfile>> => {
+    ): Promise<
+      IResponse<
+        | IUser
+        | {
+            user: IUser;
+            groups: IChat[];
+          }
+      >
+    > => {
       const data = await userService.userProfilePreview({
         user: req.user,
         profileId: new mongoose.Types.ObjectId(req.validated.params.profileId),

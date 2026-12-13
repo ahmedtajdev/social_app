@@ -43,7 +43,7 @@ const userSchema = new mongoose.Schema<IUser>(
     coverImages: [String],
     friends: [{ type: Schema.Types.ObjectId, ref: "User" }],
     changeCredentialsTime: Date,
-    isTwoStepVerificationEnabled: Boolean,
+    isTwoStepVerificationEnabled: { type: Boolean, default: false },
     gender: {
       type: Number,
       enum: GenderEnum,

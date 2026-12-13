@@ -132,7 +132,7 @@ export class TokenService {
     role = RoleEnum.USER,
   }: {
     token: string;
-    tokenType: TokenTypeEnum;
+    tokenType?: TokenTypeEnum;
     role?: RoleEnum;
   }): Promise<{ payload: JwtPayloadType; user: HUser }> {
     const secretKey: string = this.getSignature({

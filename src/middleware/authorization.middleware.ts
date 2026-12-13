@@ -1,7 +1,8 @@
 import { NextFunction, Request, Response } from "express";
-import { AccountPrivacyEnum } from "../common/enum";
+import { AccountPrivacyEnum, RoleEnum } from "../common/enum";
 import { ForbiddenException, NotfoundException } from "../common/exception";
 import { followRepository, userRepository } from "../common/repository";
+import { HUser } from "../DB/models";
 
 export const authorization = () => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -28,4 +29,19 @@ export const authorization = () => {
     }
     next();
   };
+};
+
+export const SocketAuthorization = async (
+  accessRole: RoleEnum,
+  user: HUser,
+) => {
+  if (user.role < accessRole) {
+    throw new ForbiddenException("Not allowed");
+  }
+};
+
+export const GQLAuthorization = async (accessRole: RoleEnum, user: HUser) => {
+  if (user.role < accessRole) {
+    throw new ForbiddenException("Not allowed");
+  }
 };

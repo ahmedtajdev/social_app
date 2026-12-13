@@ -1,12 +1,10 @@
 import { BadRequestException, NotfoundException } from "../../common/exception";
-import { IPaginate, IPost } from "../../common/interface";
+import { IPaginate, IPost, IUser } from "../../common/interface";
 import {
   commentRepository,
   CommentRepository,
   followRepository,
   FollowRepository,
-  notificationRepository,
-  NotificationRepository,
   postReactionRepository,
   PostReactionRepository,
   postRepository,
@@ -36,6 +34,13 @@ import commentService, { CommentService } from "../comment/comment.service";
 import notificationService, {
   NotificationService,
 } from "../notification/notification.service";
+import { realtimeGateway, RealtimeGateway } from "../realtime";
+
+const postPopulate = [
+  { path: "createdBy", populate: { path: "friends" } },
+  { path: "sharedBy", populate: { path: "friends" } },
+  { path: "mentions", populate: { path: "friends" } },
+];
 
 export class PostService {
   private readonly cloudService: CloudService;
@@ -47,6 +52,7 @@ export class PostService {
   private readonly commentService: CommentService;
   private readonly userRepository: UserRepository;
   private readonly followRepository: FollowRepository;
+  private readonly realtimeGateway: RealtimeGateway;
   constructor() {
     this.cloudService = cloudService;
     this.pushNotificationService = pushNotificationService;
@@ -57,6 +63,7 @@ export class PostService {
     this.userRepository = userRepository;
     this.followRepository = followRepository;
     this.notificationService = notificationService;
+    this.realtimeGateway = realtimeGateway;
   }
 
   getPostPrivacyFilter(user: HUser): AnyKeys<_QueryFilter<IPost>> {
@@ -78,11 +85,14 @@ export class PostService {
   }: {
     postId: string | idType;
     user: HUser;
-  }): Promise<HPost> {
+  }): Promise<IPost> {
     const post = await this.postRepository.findOne({
       filter: {
         _id: postId,
         ...this.getPostPrivacyFilter(user),
+      },
+      options: {
+        populate: postPopulate,
       },
     });
 
@@ -90,7 +100,7 @@ export class PostService {
       throw new NotfoundException("Post not found");
     }
 
-    return post;
+    return post.toJSON();
   }
 
   async create(
@@ -290,6 +300,9 @@ export class PostService {
           },
         },
       ],
+      options: {
+        populate: postPopulate,
+      },
     });
 
     if (!uPost) {
@@ -336,10 +349,25 @@ export class PostService {
         _id: postId,
         ...this.getPostPrivacyFilter(user),
       },
+      options: {
+        populate: postPopulate,
+      },
     });
 
     if (!post) {
       throw new NotfoundException("Post not found");
+    }
+
+    const receiverSocketIds =
+      (await this.realtimeGateway.realtimeService.getSockets({
+        userId: (post.createdBy as IUser)._id,
+      })) ?? [];
+
+    if (receiverSocketIds.length) {
+      this.realtimeGateway
+        .getIo()
+        .to(receiverSocketIds)
+        .emit("likePost", { postId, user, reaction });
     }
 
     const removed = await this.postReactionRepository.findOneAndDelete({
@@ -513,6 +541,18 @@ export class PostService {
 
     if (!post) {
       throw new NotfoundException("Post not found");
+    }
+
+    const receiverSocketIds =
+      (await this.realtimeGateway.realtimeService.getSockets({
+        userId: (post.createdBy as IUser)._id,
+      })) ?? [];
+
+    if (receiverSocketIds.length) {
+      this.realtimeGateway
+        .getIo()
+        .to(receiverSocketIds)
+        .emit("likePost", { postId, user, reaction });
     }
 
     const followers = await this.followRepository.find({
